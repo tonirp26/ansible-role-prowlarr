@@ -2,3 +2,15 @@
 prowlarr_repository_path: "/opt/Prowlarr"
 prowlarr_version: "3.1.0.5799"
 prowlarr_systemd_template: prowlarr.service.j2
+
+# Variable that set the admin username and password.
+prowlarr_admin_username: "admin"
+prowlarr_admin_password: "password"
+
+# Variables for setting up the admin account.
+prowlarr_auth_config:
+  authenticationMethod: "forms"
+  authenticationRequired: "enabled"
+  username: "{{ prowlarr_admin_username }}"
+  password: "{{ prowlarr_admin_password }}"
+  passwordConfirmation: "{{ prowlarr_admin_password }}"

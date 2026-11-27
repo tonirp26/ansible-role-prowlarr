@@ -1,0 +1,39 @@
+---
+- name: Wait for Prowlarr API to become available.
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: 9696
+    delay: 5
+    timeout: 60
+
+- name: Read Prowlarr config to extract API Key.
+  ansible.builtin.slurp:
+    src: /var/lib/prowlarr/config.xml
+  register: _prowlarr_config
+
+- name: Extract API Key.
+  ansible.builtin.set_fact:
+    prowlarr_api_key: "{{ (_prowlarr_config.content | b64decode) | regex_findall('<ApiKey>(.*?)</ApiKey>') | first }}"
+
+- name: Get current host configuration
+  ansible.builtin.uri:
+    url: "http://localhost:9696/api/v1/config/host"
+    method: GET
+    headers:
+      X-Api-Key: "{{ prowlarr_api_key }}"
+    status_code: 200
+  register: _prowlarr_host_config
+
+- name: Ensure admin user is present and set Forms autentication.
+  vars:
+    _prowlarr_desired_host_config: "{{ _prowlarr_host_config.json | combine(prowlarr_auth_config) }}"
+  ansible.builtin.uri:
+    url: "http://localhost:9696/api/v1/config/host/{{ _prowlarr_host_config.json.id }}"
+    method: PUT
+    headers:
+      X-Api-Key: "{{ prowlarr_api_key }}"
+      Content-type: "application/json"
+    body_format: json
+    body: "{{ _prowlarr_desired_host_config }}"
+    status_code: 202
+  when: _prowlarr_desired_host_config != _prowlarr_host_config.json

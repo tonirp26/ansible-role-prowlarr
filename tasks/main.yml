@@ -61,3 +61,6 @@
     name: prowlarr
     state: started
     enabled: true
+
+- name: Configure the Prowlarr user.
+  ansible.builtin.import_tasks: configure_user.yml
