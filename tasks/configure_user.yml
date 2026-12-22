@@ -6,16 +6,16 @@
     delay: 5
     timeout: 60
 
-- name: Read Prowlarr config to extract API Key.
+- name: Read Prowlarr config to extract API key.
   ansible.builtin.slurp:
     src: /var/lib/prowlarr/config.xml
   register: _prowlarr_config
 
-- name: Extract API Key.
+- name: Extract API key.
   ansible.builtin.set_fact:
     prowlarr_api_key: "{{ (_prowlarr_config.content | b64decode) | regex_findall('<ApiKey>(.*?)</ApiKey>') | first }}"
 
-- name: Get current host configuration
+- name: Get current host configuration.
   ansible.builtin.uri:
     url: "http://localhost:9696/api/v1/config/host"
     method: GET
@@ -24,7 +24,7 @@
     status_code: 200
   register: _prowlarr_host_config
 
-- name: Ensure admin user is present and set Forms autentication.
+- name: Ensure admin user is present and set Forms authentication.
   vars:
     _prowlarr_desired_host_config: "{{ _prowlarr_host_config.json | combine(prowlarr_auth_config) }}"
   ansible.builtin.uri:

@@ -6,7 +6,7 @@
       - libicu-dev
     state: present
 
-- name: Create Prowlarrsystem user.
+- name: Create Prowlarr system user.
   ansible.builtin.user:
     name: prowlarr
     home: /var/lib/prowlarr
@@ -29,13 +29,13 @@
     group: prowlarr
     mode: "0755"
 
-- name: Download Prowlarr prebuild release.
+- name: Download Prowlarr prebuilt release.
   ansible.builtin.get_url:
     url: https://github.com/Prowlarr/Prowlarr/releases/download/v{{ prowlarr_version }}/Prowlarr.master.{{ prowlarr_version }}.linux-core-x64.tar.gz
     dest: /tmp/prowlarr.tar.gz
     mode: "0644"
 
-- name: Extract Prowlarr prebuild release.
+- name: Extract Prowlarr prebuilt release.
   ansible.builtin.unarchive:
     src: /tmp/prowlarr.tar.gz
     dest: "{{ prowlarr_repository_path }}"
