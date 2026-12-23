@@ -13,16 +13,17 @@
 
 - name: Extract API key.
   ansible.builtin.set_fact:
-    prowlarr_api_key: "{{ (_prowlarr_config.content | b64decode) | regex_findall('<ApiKey>(.*?)</ApiKey>') | first }}"
+    _prowlarr_api_key: "{{ (_prowlarr_config.content | b64decode) | regex_findall('<ApiKey>(.*?)</ApiKey>') | first }}"
 
 - name: Get current host configuration.
   ansible.builtin.uri:
     url: "http://localhost:9696/api/v1/config/host"
     method: GET
     headers:
-      X-Api-Key: "{{ prowlarr_api_key }}"
+      X-Api-Key: "{{ _prowlarr_api_key }}"
     status_code: 200
   register: _prowlarr_host_config
+  no_log: true
 
 - name: Ensure admin user is present and set Forms authentication.
   vars:
@@ -31,9 +32,11 @@
     url: "http://localhost:9696/api/v1/config/host/{{ _prowlarr_host_config.json.id }}"
     method: PUT
     headers:
-      X-Api-Key: "{{ prowlarr_api_key }}"
+      X-Api-Key: "{{ _prowlarr_api_key }}"
       Content-type: "application/json"
     body_format: json
     body: "{{ _prowlarr_desired_host_config }}"
     status_code: 202
+  no_log: true
   when: _prowlarr_desired_host_config != _prowlarr_host_config.json
+

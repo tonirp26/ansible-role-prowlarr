@@ -6,10 +6,10 @@
   ansible.builtin.include_tasks: secret_manager.yml
   when: prowlarr_enable_secret_manager | bool
 
-- name: Configure the Prowlarr user.
+- name: Configure Prowlarr user.
   ansible.builtin.import_tasks: configure_user.yml
 
-- name: Configure the applications.
+- name: Configure applications.
   ansible.builtin.include_tasks: configure_apps.yml
   when:
     - prowlarr_enable_secret_manager | bool
