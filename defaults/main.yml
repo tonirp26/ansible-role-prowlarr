@@ -25,3 +25,19 @@ prowlarr_secret_manager_validate_certs: true
 prowlarr_secret_manager_kv_mount: "secret"
 prowlarr_secret_manager_secret_path: "prowlarr"
 prowlarr_secret_manager_api_key_field: "api_key"
+
+# Applications connected to Prowlarr. Only used when prowlarr_enable_secret_manager
+# is true, because the applications' API keys are read from Secret Manager.
+# Any other application in Prowlarr is removed, but an empty list changes nothing.
+# 'app' must be one of these, written exactly like this: Radarr, Sonarr, Lidarr,
+# Readarr, Whisparr, Mylar or LazyLibrarian.
+# Example:
+# prowlarr_apps_list:
+#   - app: Radarr
+#     app_name: radarr
+#     secret_manager_path: radarr
+#     prowlarr_server: http://prowlarr.example.com:9696 # Prowlarr URL as seen by the application
+#     app_server: http://radarr.example.com:7878 # Application URL as seen by Prowlarr
+#     sync_level: fullSync # Optional: disabled, addOnly or fullSync (default)
+#     sync_categories: [2000, 2010] # Optional: Prowlarr defaults are used if omitted
+prowlarr_apps_list: []

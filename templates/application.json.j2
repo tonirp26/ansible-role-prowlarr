@@ -1,0 +1,29 @@
+{# Build the Prowlarr API payload for an application. The base is the existing
+   application or, when it is missing, its schema, so the fields that the role
+   does not manage keep their value. #}
+{% set desired_fields = {
+     'prowlarrUrl': _app.prowlarr_server,
+     'baseUrl': _app.app_server,
+     'apiKey': _app_api_key
+   } %}
+{% set fields = namespace(list=[]) %}
+{% for field in _app_base.fields %}
+{%   if field.name in desired_fields %}
+{%     set fields.list = fields.list + [field | combine({'value': desired_fields[field.name]})] %}
+{%   elif field.name == 'syncCategories' and _app.sync_categories is defined
+        and _app.sync_categories | map('int') | sort != field.value | default([]) | sort %}
+{%     set fields.list = fields.list + [field | combine({'value': _app.sync_categories | map('int') | sort})] %}
+{%   else %}
+{%     set fields.list = fields.list + [field] %}
+{%   endif %}
+{% endfor %}
+{{
+  _app_base
+  | dict2items | rejectattr('key', 'equalto', 'presets') | items2dict
+  | combine({
+      'name': _app.app_name,
+      'syncLevel': _app.sync_level | default('fullSync'),
+      'fields': fields.list
+    })
+  | to_json
+}}

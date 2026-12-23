@@ -1,0 +1,142 @@
+---
+- name: Read the applications API keys from Secret Manager (KV v2).
+  ansible.builtin.uri:
+    url: "{{ prowlarr_secret_manager_addr }}/v1/{{ prowlarr_secret_manager_kv_mount }}/data/{{ item.secret_manager_path }}"
+    method: GET
+    headers:
+      X-Vault-Token: "{{ prowlarr_secret_manager_token }}"
+    validate_certs: "{{ prowlarr_secret_manager_validate_certs }}"
+  register: _prowlarr_apps_secrets
+  loop: "{{ prowlarr_apps_list }}"
+  delegate_to: localhost
+  become: false
+  no_log: true
+
+- name: Get current applications.
+  ansible.builtin.uri:
+    url: "http://localhost:9696/api/v1/applications"
+    method: GET
+    headers:
+      X-Api-Key: "{{ _prowlarr_api_key }}"
+    status_code: 200
+  register: _prowlarr_apps_current
+
+- name: Get applications schema.
+  ansible.builtin.uri:
+    url: "http://localhost:9696/api/v1/applications/schema"
+    method: GET
+    headers:
+      X-Api-Key: "{{ _prowlarr_api_key }}"
+    status_code: 200
+  register: _prowlarr_apps_schema
+
+- name: Initialize the applications payload list.
+  ansible.builtin.set_fact:
+    _prowlarr_apps_payloads: []
+
+# The existing application is the base when present, so settings the role does not
+# manage keep the values set in Prowlarr; otherwise the schema provides them.
+# The payloads are built before removing anything, so a wrong 'app' or a missing
+# API key stops the play without changing the applications.
+- name: Build the applications payloads.
+  vars:
+    _app: "{{ item }}"
+    _app_api_key: >-
+      {{ _prowlarr_apps_secrets.results[_app_index].json.data.data[prowlarr_secret_manager_api_key_field] }}
+    _app_base: >-
+      {{
+        (_prowlarr_apps_current.json | selectattr('name', 'equalto', item.app_name) | list + _prowlarr_apps_schema.json)
+        | selectattr('implementation', 'equalto', item.app)
+        | first
+      }}
+  ansible.builtin.set_fact:
+    _prowlarr_apps_payloads: >-
+      {{
+        _prowlarr_apps_payloads
+        + [lookup('ansible.builtin.template', role_path ~ '/templates/application.json.j2') | from_json]
+      }}
+  no_log: true
+  loop: "{{ prowlarr_apps_list }}"
+  loop_control:
+    index_var: _app_index
+
+- name: Remove applications that are not in the list.
+  ansible.builtin.uri:
+    url: "http://localhost:9696/api/v1/applications/{{ item.id }}"
+    method: DELETE
+    headers:
+      X-Api-Key: "{{ _prowlarr_api_key }}"
+    status_code: 200
+  changed_when: true
+  loop: "{{ _prowlarr_apps_current.json }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: >-
+    prowlarr_apps_list
+    | selectattr('app_name', 'equalto', item.name)
+    | selectattr('app', 'equalto', item.implementation)
+    | list | length == 0
+
+# Prowlarr tests the connection with the application before saving it. It masks the
+# stored API key, so apiKey is not compared.
+- name: Update the existing applications.
+  vars:
+    _existing: "{{ _prowlarr_apps_current.json | selectattr('id', 'equalto', item.id) | first }}"
+    _existing_fields: >-
+      {{
+        _existing.fields
+        | selectattr('value', 'defined') | rejectattr('name', 'equalto', 'apiKey')
+        | items2dict(key_name='name', value_name='value')
+      }}
+    _desired_fields: >-
+      {{
+        item.fields
+        | selectattr('value', 'defined') | rejectattr('name', 'equalto', 'apiKey')
+        | items2dict(key_name='name', value_name='value')
+      }}
+  ansible.builtin.uri:
+    url: "http://localhost:9696/api/v1/applications/{{ item.id }}"
+    method: PUT
+    headers:
+      X-Api-Key: "{{ _prowlarr_api_key }}"
+    body_format: json
+    body: "{{ item }}"
+    status_code: 202
+    timeout: 120
+  changed_when: true
+  no_log: true
+  loop: "{{ _prowlarr_apps_payloads }}"
+  when:
+    - item.id | default(0) > 0
+    - item.syncLevel != _existing.syncLevel or _desired_fields != _existing_fields
+
+- name: Add the missing applications.
+  ansible.builtin.uri:
+    url: "http://localhost:9696/api/v1/applications"
+    method: POST
+    headers:
+      X-Api-Key: "{{ _prowlarr_api_key }}"
+    body_format: json
+    body: "{{ item }}"
+    status_code: 201
+    timeout: 120
+  changed_when: true
+  no_log: true
+  loop: "{{ _prowlarr_apps_payloads }}"
+  when: item.id | default(0) == 0
+
+# The indexers synced to the applications contain the Prowlarr API key.
+# Prowlarr only updates them in the applications with the fullSync level.
+- name: Sync the indexers again after changing the Prowlarr API key.
+  ansible.builtin.uri:
+    url: "http://localhost:9696/api/v1/command"
+    method: POST
+    headers:
+      X-Api-Key: "{{ _prowlarr_api_key }}"
+    body_format: json
+    body:
+      name: ApplicationIndexerSync
+      forceSync: true
+    status_code: 201
+  changed_when: true
+  when: _prowlarr_api_key_changed | default(false) | bool
