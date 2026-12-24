@@ -1,0 +1,37 @@
+---
+prowlarr_install_dir: "/opt/Prowlarr"
+prowlarr_version: "3.1.0.5799"
+prowlarr_systemd_template: prowlarr.service.j2
+
+# Variables that set the admin username and password.
+prowlarr_admin_username: "admin"
+prowlarr_admin_password: "password"
+
+# Variables for setting up the admin account.
+prowlarr_auth_config:
+  authenticationMethod: "forms"
+  authenticationRequired: "enabled"
+  username: "{{ prowlarr_admin_username }}"
+  password: "{{ prowlarr_admin_password }}"
+  passwordConfirmation: "{{ prowlarr_admin_password }}"
+
+# Read the Prowlarr API key from Secret Manager (KV v2) instead of using the one generated.
+# Secret Manager is also used to read all the apps' API keys. All secrets are
+# expected to be under the same KV v2 mount.
+prowlarr_enable_secret_manager: false
+prowlarr_secret_manager_addr: "{{ lookup('ansible.builtin.env', 'BAO_ADDR') | default('http://127.0.0.1:8200', true) }}"
+prowlarr_secret_manager_token: "{{ lookup('ansible.builtin.env', 'BAO_TOKEN') }}"
+prowlarr_secret_manager_validate_certs: true
+prowlarr_secret_manager_kv_mount: "secret"
+prowlarr_secret_manager_secret_path: "prowlarr"
+prowlarr_secret_manager_api_key_field: "api_key"
+
+# prowlarr_apps_list:
+#   - app: Radarr
+#     app_name: radarr
+#     secret_manager_path: radarr
+#     prowlarr_server: http://prowlarr.example.com:9696 # Prowlarr URL as seen by the application
+#     app_server: http://radarr.example.com:7878 # Application URL as seen by Prowlarr
+#     sync_level: fullSync # Optional: disabled, addOnly or fullSync (default)
+#     sync_categories: [2000, 2010] # Optional: Prowlarr defaults are used if omitted
+prowlarr_apps_list: []
