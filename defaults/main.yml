@@ -1,5 +1,5 @@
 ---
-prowlarr_repository_path: "/opt/Prowlarr"
+prowlarr_install_dir: "/opt/Prowlarr"
 prowlarr_version: "3.1.0.5799"
 prowlarr_systemd_template: prowlarr.service.j2
 
@@ -26,12 +26,6 @@ prowlarr_secret_manager_kv_mount: "secret"
 prowlarr_secret_manager_secret_path: "prowlarr"
 prowlarr_secret_manager_api_key_field: "api_key"
 
-# Applications connected to Prowlarr. Only used when prowlarr_enable_secret_manager
-# is true, because the applications' API keys are read from Secret Manager.
-# Any other application in Prowlarr is removed, but an empty list changes nothing.
-# 'app' must be one of these, written exactly like this: Radarr, Sonarr, Lidarr,
-# Readarr, Whisparr, Mylar or LazyLibrarian.
-# Example:
 # prowlarr_apps_list:
 #   - app: Radarr
 #     app_name: radarr

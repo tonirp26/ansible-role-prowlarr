@@ -23,7 +23,7 @@
 
 - name: Ensure Prowlarr installation directory is present.
   ansible.builtin.file:
-    path: "{{ prowlarr_repository_path }}"
+    path: "{{ prowlarr_install_dir }}"
     state: directory
     owner: prowlarr
     group: prowlarr
@@ -38,7 +38,7 @@
 - name: Extract Prowlarr prebuilt release.
   ansible.builtin.unarchive:
     src: /tmp/prowlarr.tar.gz
-    dest: "{{ prowlarr_repository_path }}"
+    dest: "{{ prowlarr_install_dir }}"
     owner: prowlarr
     group: prowlarr
     remote_src: true
